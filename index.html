@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mitsubishi Electric DP Discount Calculator - Swastiks Enterprises</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+    .wa-bg { background-color: #e5ddd5; }
+    .wa-bubble { background-color: #dcf8c6; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight">Mitsubishi Electric DP Discount Calculator</h1>
+        <p class="text-xs text-slate-300">Swastiks Enterprises | May 2026 Price List (36 Models)</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="selectAllVisible(true)" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-1.5 rounded-md font-medium transition">Select All</button>
+        <button onclick="selectAllVisible(false)" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-1.5 rounded-md font-medium transition">Clear Selection</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- Left Column: Controls & Table -->
+    <div class="lg:col-span-8 space-y-4">
+
+      <!-- Bulk Discount Control -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <label class="text-sm font-semibold text-slate-700">Bulk DP Discount (%)</label>
+            <p class="text-xs text-slate-500">Slide or click a preset to apply discount to all models</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" id="bulkPctInput" min="0" max="50" step="0.5" value="0"
+              class="w-20 border border-slate-300 rounded-lg px-2 py-1.5 text-center font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none" />
+            <span class="font-bold text-slate-600">%</span>
+          </div>
+        </div>
+        <input type="range" id="bulkSlider" min="0" max="40" step="0.5" value="0" class="w-full accent-blue-600 cursor-pointer" />
+        <div class="flex flex-wrap gap-2">
+          <button onclick="applyBulk(0)" class="preset-btn px-3 py-1 text-xs rounded-full bg-slate-100 hover:bg-blue-100 font-medium">0%</button>
+          <button onclick="applyBulk(5)" class="preset-btn px-3 py-1 text-xs rounded-full bg-slate-100 hover:bg-blue-100 font-medium">5%</button>
+          <button onclick="applyBulk(10)" class="preset-btn px-3 py-1 text-xs rounded-full bg-slate-100 hover:bg-blue-100 font-medium">10%</button>
+          <button onclick="applyBulk(12)" class="preset-btn px-3 py-1 text-xs rounded-full bg-slate-100 hover:bg-blue-100 font-medium">12%</button>
+          <button onclick="applyBulk(15)" class="preset-btn px-3 py-1 text-xs rounded-full bg-slate-100 hover:bg-blue-100 font-medium">15%</button>
+          <button onclick="applyBulk(18)" class="preset-btn px-3 py-1 text-xs rounded-full bg-slate-100 hover:bg-blue-100 font-medium">18%</button>
+          <button onclick="applyBulk(20)" class="preset-btn px-3 py-1 text-xs rounded-full bg-slate-100 hover:bg-blue-100 font-medium">20%</button>
+          <button onclick="applyBulk(25)" class="preset-btn px-3 py-1 text-xs rounded-full bg-slate-100 hover:bg-blue-100 font-medium">25%</button>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="flex gap-2">
+        <input type="text" id="searchInput" placeholder="Search model (e.g., GZ18, JS, Non-Inverter, 1.5...)"
+          class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+      </div>
+
+      <!-- Models Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-3 w-10 text-center">Sel</th>
+                <th class="px-3 py-3">Model / Details</th>
+                <th class="px-3 py-3 text-right">MRP (₹)</th>
+                <th class="px-3 py-3 text-center w-24">Disc %</th>
+                <th class="px-3 py-3 text-right">Final Price (₹)</th>
+                <th class="px-3 py-3 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="modelTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: WhatsApp Preview & Copy -->
+    <div class="lg:col-span-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sticky top-20 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span>WhatsApp Preview</span>
+            <span id="selectedCountBadge" class="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded-full font-semibold">0 selected</span>
+          </h2>
+        </div>
+
+        <div class="wa-bg p-3 rounded-xl min-h-[260px] max-h-[420px] overflow-y-auto">
+          <div id="waPreviewBox" class="wa-bubble p-3.5 rounded-lg shadow-sm text-xs leading-relaxed text-slate-800">
+            Select one or more models from the table to preview the WhatsApp message...
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2">
+          <button onclick="copyWhatsAppText()" id="copyBtn"
+            class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow-sm">
+            Copy Text for WhatsApp
+          </button>
+          <button onclick="copyWhatsAppAsPhoto()"
+            class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow-sm">
+            Copy as Photo (PNG)
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="downloadWhatsAppPhoto()"
+              class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 rounded-lg text-xs transition">
+              Download PNG
+            </button>
+            <button onclick="shareOnWhatsApp()"
+              class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 rounded-lg text-xs transition">
+              Open in WhatsApp
+            </button>
+          </div>
+        </div>
+        <p id="copyToast" class="text-center text-xs font-medium text-green-700 hidden">Copied to clipboard!</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const modelsData = [
+      { id: 1, model: "MSY/MUY-GZ13VF", ton: "1", star: "5Star", mode: "INVERTER", cap: "3350W", type: "5 Star Premium Inverter", mrp: 58550, dp: 58000 },
+      { id: 2, model: "MSY/MUY-GZ18VF", ton: "1.5", star: "5Star", mode: "INVERTER", cap: "5170W", type: "5 Star Premium Inverter", mrp: 73000, dp: 72500 },
+      { id: 3, model: "MSY/MUY-GZ22VF", ton: "1.9", star: "4Star", mode: "INVERTER", cap: "6600W", type: "4 Star Premium Inverter", mrp: 83100, dp: 82500 },
+      { id: 4, model: "MSY/MUY-GZ26VF", ton: "2.2", star: "4Star", mode: "INVERTER", cap: "7000W", type: "4 Star Premium Inverter", mrp: 106500, dp: 105900 },
+      { id: 5, model: "MSY/MUY-GR18VFT", ton: "1.5", star: "4Star", mode: "INVERTER", cap: "5200W", type: "4 Star Super Premium Tropical", mrp: 75040, dp: 73000 },
+      { id: 6, model: "MSY/MUY-GR22VFT", ton: "1.9", star: "4Star", mode: "INVERTER", cap: "6600W", type: "4 Star Super Premium Tropical", mrp: 85180, dp: 83000 },
+      { id: 7, model: "MSY/MUY-GR18VF", ton: "1.5", star: "4Star", mode: "INVERTER", cap: "5200W", type: "4 Star Premium Inverter", mrp: 66370, dp: 64530 },
+      { id: 8, model: "MSY/MUY-GR22VF", ton: "1.9", star: "4Star", mode: "INVERTER", cap: "6600W", type: "4 Star Premium Inverter", mrp: 75510, dp: 73330 },
+      { id: 9, model: "MSY/MUY-JR30VF", ton: "2.5", star: "3Star", mode: "INVERTER", cap: "8200W", type: "3 Star Cooling Only Inverter", mrp: 111830, dp: 108960 },
+      { id: 10, model: "MSY/MUY-JR36VF", ton: "3", star: "2Star", mode: "INVERTER", cap: "10000W", type: "2 Star Cooling Only Inverter", mrp: 142330, dp: 137170 },
+      { id: 11, model: "MSY/MUY-RJZ13VF", ton: "1", star: "3Star", mode: "INVERTER", cap: "3600W", type: "3 Star Cooling Only Inverter", mrp: 51300, dp: 49800 },
+      { id: 12, model: "MSY/MUY-RJZ18VF", ton: "1.5", star: "3Star", mode: "INVERTER", cap: "5200W", type: "3 Star Cooling Only Inverter", mrp: 65150, dp: 63800 },
+      { id: 13, model: "MSY/MUY-RJZ22VF", ton: "1.9", star: "3Star", mode: "INVERTER", cap: "6600W", type: "3 Star Cooling Only Inverter", mrp: 74200, dp: 73300 },
+      { id: 14, model: "MSY/MUY-JZ13VF", ton: "1", star: "3Star", mode: "INVERTER", cap: "3600W", type: "3 Star Cooling Only Inverter", mrp: 48900, dp: 48000 },
+      { id: 15, model: "MSY/MUY-JZ18VF", ton: "1.5", star: "3Star", mode: "INVERTER", cap: "5200W", type: "3 Star Cooling Only Inverter", mrp: 61600, dp: 60500 },
+      { id: 16, model: "MSY/MUY-JZ22VF", ton: "1.9", star: "3Star", mode: "INVERTER", cap: "6600W", type: "3 Star Cooling Only Inverter", mrp: 70000, dp: 68600 },
+      { id: 17, model: "MSZ/MUZ-HZ13VF", ton: "1", star: "3Star", mode: "INVERTER", cap: "3150W", type: "3 Star Heat Pump (Hot & Cold)", mrp: 59500, dp: 57800 },
+      { id: 18, model: "MSZ/MUZ-HZ18VF", ton: "1.5", star: "3Star", mode: "INVERTER", cap: "5200W", type: "3 Star Heat Pump (Hot & Cold)", mrp: 77300, dp: 75400 },
+      { id: 19, model: "MSZ/MUZ-HZ24VF", ton: "2", star: "3Star", mode: "INVERTER", cap: "7100W", type: "3 Star Heat Pump (Hot & Cold)", mrp: 99600, dp: 97400 },
+      { id: 20, model: "MSY/MUY-AMZ13VF", ton: "1", star: "3Star", mode: "INVERTER", cap: "3460W", type: "3 Star Mr. SLIM Inverter", mrp: 48000, dp: 44900 },
+      { id: 21, model: "MSY/MUY-AMZ18VF", ton: "1.5", star: "3Star", mode: "INVERTER", cap: "5170W", type: "3 Star Mr. SLIM Inverter", mrp: 54500, dp: 53900 },
+      { id: 22, model: "MSY/MUY-AMZ22VF", ton: "1.8", star: "3Star", mode: "INVERTER", cap: "6600W", type: "3 Star Mr. SLIM Inverter", mrp: 67000, dp: 62900 },
+      { id: 23, model: "MSY/MUY-AMZ24VF", ton: "2", star: "3Star", mode: "INVERTER", cap: "7000W", type: "3 Star Mr. SLIM Inverter", mrp: 81500, dp: 72900 },
+      { id: 24, model: "MSY/MUY-JS13VF", ton: "1", star: "2Star", mode: "INVERTER", cap: "3600W", type: "2 Star Cooling Only Inverter", mrp: 47020, dp: 45000 },
+      { id: 25, model: "MSY/MUY-JS18VF", ton: "1.5", star: "2Star", mode: "INVERTER", cap: "5200W", type: "2 Star Cooling Only Inverter", mrp: 59280, dp: 57000 },
+      { id: 26, model: "MSY/MUY-JS22VF", ton: "1.9", star: "2Star", mode: "INVERTER", cap: "6600W", type: "2 Star Cooling Only Inverter", mrp: 67300, dp: 65000 },
+      { id: 27, model: "MSY/MUY-JX13VF", ton: "1", star: "2Star", mode: "INVERTER", cap: "3600W", type: "2 Star Cooling Only Inverter", mrp: 45630, dp: 44000 },
+      { id: 28, model: "MSY/MUY-JX18VF", ton: "1.5", star: "2Star", mode: "INVERTER", cap: "5200W", type: "2 Star Cooling Only Inverter", mrp: 57610, dp: 55500 },
+      { id: 29, model: "MSY/MUY-JX22VF", ton: "1.9", star: "2Star", mode: "INVERTER", cap: "6600W", type: "2 Star Cooling Only Inverter", mrp: 65360, dp: 63000 },
+      { id: 30, model: "MS/MU-AGZ13VF", ton: "1", star: "2Star", mode: "NON-INVERTER", cap: "3400W", type: "2 Star Non-Inverter", mrp: 44500, dp: 41000 },
+      { id: 31, model: "MS/MU-AGZ18VF", ton: "1.5", star: "2Star", mode: "NON-INVERTER", cap: "5050W", type: "2 Star Non-Inverter", mrp: 53000, dp: 49500 },
+      { id: 32, model: "MS/MU-AGZ19VF", ton: "1.6", star: "2Star", mode: "NON-INVERTER", cap: "5300W", type: "2 Star Non-Inverter", mrp: 58000, dp: 53900 },
+      { id: 33, model: "MS/MU-AGZ24VF", ton: "1.9", star: "2Star", mode: "NON-INVERTER", cap: "6650W", type: "2 Star Non-Inverter", mrp: 73000, dp: 67000 },
+      { id: 34, model: "MS/MU-AJZ13VF", ton: "1", star: "1Star", mode: "NON-INVERTER", cap: "3300W", type: "1 Star Non-Inverter", mrp: 37050, dp: 37000 },
+      { id: 35, model: "MS/MU-AJZ18VF", ton: "1.5", star: "1Star", mode: "NON-INVERTER", cap: "5100W", type: "1 Star Non-Inverter", mrp: 45170, dp: 45100 },
+      { id: 36, model: "MS/MU-AJZ22VF", ton: "1.8", star: "1Star", mode: "NON-INVERTER", cap: "6200W", type: "1 Star Non-Inverter", mrp: 52540, dp: 52500 }
+    ].map(m => ({ ...m, disc: 0, selected: false }));
+
+    const fmtDec = (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function getOrdinal(n) {
+      const s = ["th", "st", "nd", "rd"];
+      const v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    }
+
+    function getFormattedDate(d = new Date()) {
+      const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      return `${getOrdinal(d.getDate())} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function getFiltered() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      if (!q) return modelsData;
+      return modelsData.filter(m =>
+        m.model.toLowerCase().includes(q) ||
+        m.type.toLowerCase().includes(q) ||
+        m.mode.toLowerCase().includes(q) ||
+        m.ton.includes(q)
+      );
+    }
+
+    function getFinalPrice(m) {
+      return m.dp * (1 - m.disc / 100);
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('modelTableBody');
+      const rows = getFiltered();
+      tbody.innerHTML = rows.map(m => {
+        const finalPrice = getFinalPrice(m);
+        return `
+          <tr class="hover:bg-slate-50 transition ${m.selected ? 'bg-green-50/60' : ''}">
+            <td class="px-3 py-2.5 text-center">
+              <input type="checkbox" ${m.selected ? 'checked' : ''} onchange="toggleSelect(${m.id}, this.checked)"
+                class="w-4 h-4 accent-green-600 cursor-pointer" />
+            </td>
+            <td class="px-3 py-2.5">
+              <div class="font-bold text-slate-900">${m.model}</div>
+              <div class="text-[11px] text-slate-500">${m.ton}Tonnage ${m.star} | ${m.mode}</div>
+            </td>
+            <td class="px-3 py-2.5 text-right text-slate-600">₹${fmtDec(m.mrp)}</td>
+            <td class="px-3 py-2.5 text-center">
+              <input type="number" min="0" max="50" step="0.5" value="${m.disc}"
+                onchange="updateDisc(${m.id}, this.value)"
+                class="w-16 border border-slate-300 rounded px-1.5 py-1 text-center text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-3 py-2.5 text-right font-bold text-blue-700">₹${fmtDec(finalPrice)}</td>
+            <td class="px-3 py-2.5 text-center">
+              <button onclick="copySingle(${m.id})" class="bg-slate-100 hover:bg-green-100 text-slate-700 hover:text-green-800 text-xs px-2.5 py-1 rounded font-medium">Copy</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      updateWhatsAppPreview();
+    }
+
+    function toggleSelect(id, val) {
+      const item = modelsData.find(m => m.id === id);
+      if (item) item.selected = val;
+      renderTable();
+    }
+
+    function selectAllVisible(val) {
+      getFiltered().forEach(m => m.selected = val);
+      renderTable();
+    }
+
+    function updateDisc(id, val) {
+      const item = modelsData.find(m => m.id === id);
+      if (item) item.disc = Math.max(0, Math.min(100, parseFloat(val) || 0));
+      renderTable();
+    }
+
+    function applyBulk(pct) {
+      const val = Math.max(0, Math.min(100, parseFloat(pct) || 0));
+      document.getElementById('bulkSlider').value = val;
+      document.getElementById('bulkPctInput').value = val;
+      modelsData.forEach(m => m.disc = val);
+      renderTable();
+    }
+
+    function formatItemWA(m) {
+      const finalPrice = getFinalPrice(m);
+      return [
+        "Mitsubishi Electric - Split",
+        `${m.ton}Tonnage ${m.star}`,
+        m.mode,
+        `*Model : ${m.model}*`,
+        `MRP : ₹${fmtDec(m.mrp)}`,
+        `*₹${fmtDec(finalPrice)}*`
+      ].join('\n');
+    }
+
+    function getWhatsAppText(items = modelsData.filter(m => m.selected)) {
+      if (!items.length) return '';
+      return `${getFormattedDate()}\n\n` + items.map(formatItemWA).join('\n\n');
+    }
+
+    function formatItemHtml(m) {
+      const finalPrice = getFinalPrice(m);
+      return `
+        <div class="space-y-0.5">
+          <div>Mitsubishi Electric - Split</div>
+          <div>${m.ton}Tonnage ${m.star}</div>
+          <div>${m.mode}</div>
+          <div class="font-bold text-slate-900">Model : ${m.model}</div>
+          <div>MRP : ₹${fmtDec(m.mrp)}</div>
+          <div class="font-bold text-slate-900">₹${fmtDec(finalPrice)}</div>
+        </div>
+      `;
+    }
+
+    function updateWhatsAppPreview() {
+      const sel = modelsData.filter(m => m.selected);
+      document.getElementById('selectedCountBadge').textContent = `${sel.length} selected`;
+      const box = document.getElementById('waPreviewBox');
+      if (!sel.length) {
+        box.innerHTML = 'Select one or more models from the table to preview the WhatsApp message...';
+        return;
+      }
+      box.innerHTML = `
+        <div class="font-bold text-slate-900 mb-2.5">${getFormattedDate()}</div>
+        <div class="space-y-3.5">${sel.map(formatItemHtml).join('')}</div>
+      `;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('copyToast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2000);
+    }
+
+    function copyText(text) {
+      if (!text) return;
+      navigator.clipboard?.writeText(text).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      });
+      showToast('Copied to clipboard!');
+    }
+
+    function copySingle(id) {
+      const item = modelsData.find(m => m.id === id);
+      if (item) copyText(`${getFormattedDate()}\n\n${formatItemWA(item)}`);
+    }
+
+    function copyWhatsAppText() {
+      const text = getWhatsAppText();
+      if (text) copyText(text);
+    }
+
+    function shareOnWhatsApp() {
+      const text = getWhatsAppText();
+      if (!text) return;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    async function renderWhatsAppCanvas() {
+      const sel = modelsData.filter(m => m.selected);
+      if (!sel.length) return null;
+      const target = document.getElementById('waPreviewBox');
+      return await html2canvas(target, {
+        scale: 2,
+        backgroundColor: '#dcf8c6'
+      });
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function copyWhatsAppAsPhoto() {
+      const canvas = await renderWhatsAppCanvas();
+      if (!canvas) return;
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            showToast('Photo copied to clipboard!');
+            return;
+          }
+        } catch (_) {}
+        downloadBlob(blob, 'mei-quote.png');
+        showToast('Downloaded PNG (paste manually in WhatsApp)');
+      }, 'image/png');
+    }
+
+    async function downloadWhatsAppPhoto() {
+      const canvas = await renderWhatsAppCanvas();
+      if (!canvas) return;
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        downloadBlob(blob, 'mei-quote.png');
+        showToast('Downloaded mei-quote.png');
+      }, 'image/png');
+    }
+
+    document.getElementById('bulkSlider').addEventListener('input', (e) => applyBulk(e.target.value));
+    document.getElementById('bulkPctInput').addEventListener('input', (e) => applyBulk(e.target.value));
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+
+    renderTable();
+  </script>
+</body>
+</html>
